@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Mijozlar — SmartDesk{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CRM</p><h1>Mijozlar</h1><p class="muted">Mijozlar ro‘yxati faqat sizning do‘koningizga tegishli.</p></div></div>
+<section class="card">
+  <h2>Yangi mijoz</h2>
+  <form class="form-grid" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div><label>Ism</label><input name="name" required maxlength="160"></div>
+    <div><label>Telefon</label><input name="phone" maxlength="50"></div>
+    <div><label>Izoh</label><input name="note" maxlength="500"></div>
+    <button class="button align-end" type="submit">Mijoz qo‘shish</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Barcha mijozlar ({{ customers|length }})</h2>
+  {% if customers %}<div class="table-wrap"><table><thead><tr><th>Ism</th><th>Telefon</th><th>Izoh</th><th>Amal</th></tr></thead><tbody>
+  {% for c in customers %}<tr><td>{{ c.name }}</td><td>{{ c.phone or "—" }}</td><td>{{ c.note or "—" }}</td><td><form method="post" action="{{ url_for('delete_customer', customer_id=c.id) }}" onsubmit="return confirm('Mijozni o‘chirasizmi?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button danger" type="submit">O‘chirish</button></form></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="empty">Mijozlar hali qo‘shilmagan.</p>{% endif %}
+</section>
+{% endblock %}

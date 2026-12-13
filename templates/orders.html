@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Buyurtmalar — SmartDesk{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">SAVDO</p><h1>Buyurtmalar</h1><p class="muted">Buyurtma va sotuv summalarini boshqaring.</p></div><a class="button secondary" href="{{ url_for('export_orders') }}">CSV yuklab olish</a></div>
+<section class="card">
+  <h2>Yangi buyurtma</h2>
+  <form class="form-grid" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div><label>Mijoz ismi</label><input name="customer_name" required maxlength="160"></div>
+    <div><label>Mahsulot</label><input name="product" required maxlength="160"></div>
+    <div><label>Miqdor</label><input type="number" name="quantity" min="1" value="1" required></div>
+    <div><label>Summa (UZS)</label><input type="number" name="amount" min="0" step="0.01" value="0" required></div>
+    <div><label>Holat</label><select name="status"><option value="new">Yangi</option><option value="processing">Jarayonda</option><option value="completed">Bajarildi</option><option value="cancelled">Bekor</option></select></div>
+    <button class="button align-end" type="submit">Buyurtma qo‘shish</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Barcha buyurtmalar ({{ orders|length }})</h2>
+  {% if orders %}<div class="table-wrap"><table><thead><tr><th>Mijoz</th><th>Mahsulot</th><th>Miqdor</th><th>Summa</th><th>Holat</th><th>Sana</th></tr></thead><tbody>
+  {% for o in orders %}<tr><td>{{ o.customer_name }}</td><td>{{ o.product }}</td><td>{{ o.quantity }}</td><td>{{ "%.2f"|format(o.amount|float) }} UZS</td><td><form method="post" action="{{ url_for('update_order_status', order_id=o.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="status" onchange="this.form.submit()"><option value="new" {% if o.status=="new" %}selected{% endif %}>Yangi</option><option value="processing" {% if o.status=="processing" %}selected{% endif %}>Jarayonda</option><option value="completed" {% if o.status=="completed" %}selected{% endif %}>Bajarildi</option><option value="cancelled" {% if o.status=="cancelled" %}selected{% endif %}>Bekor</option></select></form></td><td>{{ o.created_at.strftime("%Y-%m-%d") }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="empty">Buyurtmalar hali qo‘shilmagan.</p>{% endif %}
+</section>
+{% endblock %}

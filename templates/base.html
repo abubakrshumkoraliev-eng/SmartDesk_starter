@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SmartDesk{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('login') }}">SmartDesk</a>
+    {% if current_user.is_authenticated %}
+    <nav>
+      <a href="{{ url_for('dashboard') }}">Bosh sahifa</a>
+      <a href="{{ url_for('customers_page') }}">Mijozlar</a>
+      <a href="{{ url_for('orders_page') }}">Buyurtmalar</a>
+      <a href="{{ url_for('export_orders') }}">CSV eksport</a>
+    </nav>
+    <div class="account">
+      <span>{{ current_user.tenant.name }}</span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button secondary" type="submit">Chiqish</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>SmartDesk SaaS · Ma’lumotlaringiz faqat sizning do‘koningiz uchun ko‘rsatiladi.</footer>
+</body>
+</html>

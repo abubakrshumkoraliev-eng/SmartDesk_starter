@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Bosh sahifa — SmartDesk{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">DO‘KON BOSHQARUVI</p>
+    <h1>{{ current_user.tenant.name }}</h1>
+    <p class="muted">Salom, {{ current_user.name }}. Hisobotlaringiz shu yerda.</p>
+  </div>
+  <a class="button" href="{{ url_for('orders_page') }}">+ Buyurtma qo‘shish</a>
+</div>
+
+<div class="stats">
+  <div class="stat card"><span>Mijozlar</span><strong>{{ customer_count }}</strong></div>
+  <div class="stat card"><span>Jami buyurtmalar</span><strong>{{ order_count }}</strong></div>
+  <div class="stat card"><span>Balans (bekor qilinmagan)</span><strong>{{ "{:,.2f}".format(total_sales|float) }} UZS</strong></div>
+</div>
+
+<section class="card chart-card">
+  <div class="section-heading">
+    <div><h2>Oxirgi 7 kun statistikasi</h2><p class="muted">Bekor qilingan buyurtmalar hisobga olinmaydi.</p></div>
+  </div>
+  <div class="chart-wrap"><canvas id="smartdeskChart"></canvas></div>
+</section>
+
+<section class="card">
+  <div class="section-heading"><h2>So‘nggi buyurtmalar</h2><a href="{{ url_for('orders_page') }}">Barchasi →</a></div>
+  {% if recent_orders %}
+  <div class="table-wrap">
+    <table><thead><tr><th>Mijoz</th><th>Mahsulot</th><th>Miqdor</th><th>Summa</th><th>Holat</th><th>Sana</th></tr></thead><tbody>
+    {% for o in recent_orders %}
+    <tr>
+      <td>{{ o.customer_name }}</td><td>{{ o.product }}</td><td>{{ o.quantity }}</td>
+      <td>{{ "{:,.2f}".format(o.amount|float) }} UZS</td>
+      <td><span class="status {{ o.status }}">{{ {"new":"Yangi","processing":"Jarayonda","completed":"Bajarildi","cancelled":"Bekor"}[o.status] }}</span></td>
+      <td>{{ o.created_at.strftime("%Y-%m-%d") }}</td>
+    </tr>
+    {% endfor %}
+    </tbody></table>
+  </div>
+  {% else %}<p class="empty">Hozircha buyurtmalar yo‘q. Birinchi buyurtmani qo‘shing.</p>{% endif %}
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const chartLabels = {{ chart_labels|tojson }};
+const chartSales = {{ chart_sales|tojson }};
+const chartOrders = {{ chart_orders|tojson }};
+const chartCanvas = document.getElementById("smartdeskChart");
+if (chartCanvas && window.Chart) {
+  new Chart(chartCanvas, {
+    type: "line",
+    data: {
+      labels: chartLabels,
+      datasets: [
+        { label: "Tushum (UZS)", data: chartSales, yAxisID: "y", tension: 0.3, borderWidth: 3 },
+        { label: "Buyurtmalar soni", data: chartOrders, yAxisID: "y1", tension: 0.3, borderWidth: 3 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        y: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "UZS" } },
+        y1: { type: "linear", position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "Soni" } }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

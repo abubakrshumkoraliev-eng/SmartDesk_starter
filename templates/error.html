@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Xatolik {{ code }} — SmartDesk{% endblock %}
+{% block content %}<section class="card"><p class="eyebrow">XATOLIK {{ code }}</p><h1>{{ message }}</h1><a class="button" href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('login') }}">Orqaga</a></section>{% endblock %}
