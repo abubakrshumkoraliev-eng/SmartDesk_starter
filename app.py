@@ -77,6 +77,25 @@ class Order(db.Model):
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
 
+class LoginAttempt(db.Model):
+    """Muvaffaqiyatsiz kirishlar. Bazada turadi, shuning uchun barcha worker'lar ko'radi."""
+    __tablename__ = "login_attempts"
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(320), nullable=False, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, index=True)
+
+
+MAX_LOGIN_ATTEMPTS = 5
+LOGIN_WINDOW = timedelta(minutes=15)
+
+
+def csv_safe(value):
+    # Excel formula sifatida o'qimasligi uchun oldiga apostrof qo'yiladi.
+    if value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+    return value
+
+
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
@@ -131,10 +150,21 @@ def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        key = f"{request.remote_addr}|{email[:255]}"
+        LoginAttempt.query.filter(LoginAttempt.created_at < now - LOGIN_WINDOW).delete()
+        db.session.commit()
+        if LoginAttempt.query.filter_by(key=key).count() >= MAX_LOGIN_ATTEMPTS:
+            flash("Urinishlar juda ko‘p. 15 daqiqadan keyin qayta urinib ko‘ring.", "error")
+            return render_template("login.html"), 429
         user = User.query.filter_by(email=email).first()
         if user and user.check_password(password):
+            LoginAttempt.query.filter_by(key=key).delete()
+            db.session.commit()
             login_user(user)
             return redirect(url_for("dashboard"))
+        db.session.add(LoginAttempt(key=key, created_at=now))
+        db.session.commit()
         flash("Email yoki parol noto‘g‘ri.", "error")
     return render_template("login.html")
 
@@ -274,7 +304,7 @@ def export_orders():
     writer = csv.writer(output)
     writer.writerow(["ID", "Mijoz", "Mahsulot", "Miqdor", "Summa", "Holat", "Sana"])
     for o in rows:
-        writer.writerow([o.id, o.customer_name, o.product, o.quantity, str(o.amount), o.status, o.created_at.isoformat()])
+        writer.writerow([o.id, csv_safe(o.customer_name), csv_safe(o.product), o.quantity, str(o.amount), o.status, o.created_at.isoformat()])
     return Response("\ufeff" + output.getvalue(), mimetype="text/csv; charset=utf-8",
                     headers={"Content-Disposition": "attachment; filename=smartdesk_orders.csv"})
 
